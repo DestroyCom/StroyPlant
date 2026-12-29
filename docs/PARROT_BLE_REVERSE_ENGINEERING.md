@@ -139,7 +139,7 @@ public class WaterThePlant extends BaseTask {
 | `39e1fa02-...`        | `UUID_LIVE_SOIL_EC`                   | Notify — soil electrical conductivity                        | Certain    |
 | `39e1fa03-...`        | `UUID_LIVE_SOIL_TEMPERATURE`          | Notify                                                       | Certain    |
 | `39e1fa04-...`        | `UUID_LIVE_AIR_TEMPERATURE`           | Notify                                                       | Certain    |
-| `39e1fa05-...`        | `UUID_LIVE_SOIL_PERCENT_VWC`          | Notify — soil moisture %                                     | Certain    |
+| `39e1fa05-...`        | `UUID_LIVE_SOIL_PERCENT_VWC`          | Notify — raw ADC, NOT a % (see 2026-12-29 spec), use `fa09`   | Certain    |
 | `39e1fa06-...`        | `UUID_LIVE_MEASURE_PERIOD`            | Write (uint8) — sampling period in live mode                 | Certain    |
 | `39e1fa07-...`        | `UUID_LIVE_LED_STATE`                 | Notify/Write                                                 | Probable   |
 | `39e1fa09-...`        | `UUID_LIVE_VMC_VALUE`                 | Notify                                                       | Certain    |

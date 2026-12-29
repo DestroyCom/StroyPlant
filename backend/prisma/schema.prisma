@@ -388,8 +388,8 @@ model RawSensorLog {
   soilTempRaw            Int?
   airTempRaw             Int?
   soilMoistureRaw        Int?
-  soilMoistureCalibrated Float? // fa07, duplicated from Reading.soilMoisturePercent
-  airTempCalibrated      Float? // fa09, duplicated from Reading.temperatureC
+  soilMoistureCalibrated Float? // fa09, duplicated from Reading.soilMoisturePercent
+  airTempCalibrated      Float? // fa0a, duplicated from Reading.temperatureC
   luminosityCalibrated   Float? // fa0b, duplicated from Reading.luminosity
   eaRaw                  Float? // fa0c — expected null, characteristic confirmed absent on real hardware
   ecbRaw                 Float? // fa0d — expected null, same
@@ -442,6 +442,14 @@ enum WateringMode {
   PLANT_SITTER
   MANUAL
   CUSTOM
+}
+
+// Original values of the Reading rows rewritten by the 20261229110000_fix_soil_moisture_scale
+// migration (raw ADC / 10 -> calibrated %), kept only so that conversion can be undone — see
+// docs/superpowers/specs/2026-12-29-soil-moisture-scale-fix.md. Never read by the app.
+model SoilMoistureScaleBackup {
+  readingId                   Int    @id
+  originalSoilMoisturePercent Float
 }
 
 model WateringEvent {

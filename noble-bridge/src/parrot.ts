@@ -37,8 +37,7 @@ export async function readParrotSensors(logicalId: string): Promise<ParrotSensor
   return withDevice(logicalId, async (pot) => {
     await writeCharacteristic(pot, UUIDS.live.measurePeriod, 'Activate live measure period', Buffer.from([1]), false, logicalId);
 
-    // soilMoisturePercent is derived below from soilMoistureRaw (fa05) — see uuids.ts's
-    // 2026-09-02 correction, fa07 was never a sensor (UUID_LIVE_LED_STATE).
+    const soilMoisture = await readCharacteristic(pot, UUIDS.live.soilMoistureCalibrated, 'Soil moisture (calibrated)', logicalId);
     const temperature = await readCharacteristic(pot, UUIDS.live.temperatureValue, 'Temperature (calibrated)', logicalId);
     const luminosity = await readCharacteristic(pot, UUIDS.live.luminosity, 'Luminosity (calibrated)', logicalId);
 
@@ -112,9 +111,7 @@ export async function readParrotSensors(logicalId: string): Promise<ParrotSensor
     }
 
     return {
-      // fa05 is uint16 LE, percent×10 (same fixed-point convention as the watering service's
-      // vwcIrrRaw/vwcCmdRaw), not a float32.
-      soilMoisturePercent: soilMoistureRaw != null ? soilMoistureRaw / 10 : undefined,
+      soilMoisturePercent: soilMoisture.readFloatLE(0),
       temperatureC: temperature.readFloatLE(0),
       luminosity: luminosity.readFloatLE(0),
       waterTankLevelPercent,
