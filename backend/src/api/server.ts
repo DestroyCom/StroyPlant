@@ -1,5 +1,4 @@
 import helmet from '@fastify/helmet';
-import rateLimit from '@fastify/rate-limit';
 import websocketPlugin from '@fastify/websocket';
 import * as Sentry from '@sentry/node';
 import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify';
@@ -9,6 +8,7 @@ import type { ConnectionQueue } from '../ble/connectionQueue.js';
 import { env } from '../env.js';
 import { registerMcpRoutes } from '../mcp/routes.js';
 import type { DeviceProvider } from '../providers/types.js';
+import { registerRateLimit } from './rateLimit.js';
 import { registerStaticFrontend } from './staticFrontend.js';
 import { createContextFactory } from './trpc/context.js';
 import { appRouter } from './trpc/router.js';
@@ -63,10 +63,7 @@ export async function buildServer(provider: DeviceProvider, connectionQueue: Con
     crossOriginEmbedderPolicy: false,
   });
 
-  // Global floor across the whole API surface — the MCP discovery/tool-call routes below have no
-  // rate limiting of their own otherwise. BetterAuth's own limiter separately covers /api/auth/*
-  // (including the MCP OAuth register/authorize/token endpoints, all under /api/auth/mcp/*).
-  await app.register(rateLimit, { global: true, max: 100, timeWindow: '1 minute' });
+  await registerRateLimit(app);
 
   registerRawBodyParser(app);
 
