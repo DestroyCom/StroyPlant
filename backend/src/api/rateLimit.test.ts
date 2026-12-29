@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Fastify from 'fastify';
 import { RATE_LIMIT_MAX, registerRateLimit } from './rateLimit.js';
+import { TRUSTED_PROXIES } from './trustedProxies.js';
 
 async function buildApp() {
-  const app = Fastify();
+  const app = Fastify({ trustProxy: TRUSTED_PROXIES });
   await registerRateLimit(app);
   for (const url of [
     '/',
@@ -46,4 +47,26 @@ test('every backend surface shares the quota and gets a 429 past it', async () =
   ]) {
     assert.equal((await app.inject(url)).statusCode, 429, url);
   }
+});
+
+async function remaining(app: Awaited<ReturnType<typeof buildApp>>, remoteAddress: string, forwardedFor: string) {
+  const response = await app.inject({ url: '/mcp', remoteAddress, headers: { 'x-forwarded-for': forwardedFor } });
+  return Number(response.headers['x-ratelimit-remaining']);
+}
+
+test('visitors behind the reverse proxy each get their own quota', async () => {
+  const app = await buildApp();
+  assert.equal(await remaining(app, '172.18.0.2', '203.0.113.1'), RATE_LIMIT_MAX - 1);
+  assert.equal(await remaining(app, '172.18.0.2', '203.0.113.1'), RATE_LIMIT_MAX - 2);
+  assert.equal(await remaining(app, '172.18.0.2', '203.0.113.2'), RATE_LIMIT_MAX - 1);
+});
+
+test('a forged X-Forwarded-For does not give a fresh quota', async () => {
+  const app = await buildApp();
+  // Through the proxy, which appends the real address after whatever the client sent.
+  await remaining(app, '172.18.0.2', '198.51.100.1, 203.0.113.1');
+  assert.equal(await remaining(app, '172.18.0.2', '198.51.100.2, 203.0.113.1'), RATE_LIMIT_MAX - 2);
+  // Straight to the backend from a public address, without the proxy.
+  await remaining(app, '203.0.113.9', '198.51.100.3');
+  assert.equal(await remaining(app, '203.0.113.9', '198.51.100.4'), RATE_LIMIT_MAX - 2);
 });
