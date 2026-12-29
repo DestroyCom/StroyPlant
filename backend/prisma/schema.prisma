@@ -48,6 +48,7 @@ model Device {
   syncEvents        SyncEvent[]
   schedule          Schedule?
   shadowDivergences ShadowDivergence[]
+  activeAlerts      ActiveAlert[]
 }
 
 // Auto-watering scheduler (Batch 5, docs/STROYPLANT_SPEC.md section 7.4) — one optional row per
@@ -123,6 +124,33 @@ model PollSettings {
   id                  Int      @id @default(1)
   pollIntervalMinutes Int      @default(5)
   updatedAt           DateTime @updatedAt
+}
+
+// Phone alerts (backend/src/notifications/) — same singleton-row-editable-from-Settings pattern as
+// above. No topic = alerts disabled. On the public ntfy.sh server the topic name works as the
+// password: anyone who knows it can read the alerts.
+model NotificationSettings {
+  id            Int      @id @default(1)
+  ntfyServerUrl String   @default("https://ntfy.sh")
+  ntfyTopic     String?
+  updatedAt     DateTime @updatedAt
+}
+
+enum AlertKind {
+  TANK_LOW
+  TANK_EMPTY
+  OFFLINE
+}
+
+// One row per problem already announced on the phone, deleted once it clears — persisted so a
+// restart neither repeats an alert nor forgets one. Only written after a confirmed send.
+model ActiveAlert {
+  deviceId   String
+  device     Device    @relation(fields: [deviceId], references: [id])
+  kind       AlertKind
+  notifiedAt DateTime  @default(now())
+
+  @@id([deviceId, kind])
 }
 
 // Imported from assets/plants/watchflower_plantdb.csv (emericg/WatchFlower repo, GPLv3) — see

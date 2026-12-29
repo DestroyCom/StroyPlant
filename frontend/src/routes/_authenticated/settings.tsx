@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Bell, Bot, PlusCircle } from 'lucide-react';
+import { Bot, PlusCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { HealthEngineSettingsSection } from '@/components/health-engine-settings-section';
 import { MqttSettingsSection } from '@/components/mqtt-settings-section';
+import { PhoneAlertsSection } from '@/components/phone-alerts-section';
 import { PollSettingsSection } from '@/components/poll-settings-section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,15 +85,10 @@ function SettingsPage() {
             </CardDescription>
           </CardHeader>
         </Card>
+        <PhoneAlertsSection />
         <PollSettingsSection />
         <MqttSettingsSection />
         <HealthEngineSettingsSection />
-        <ComingSoonSection
-          icon={<Bell size={18} className="text-muted-foreground" />}
-          title="Notifications push / e-mail"
-          description="Réservoir bas, appareil hors ligne ou score de santé dégradé sont déjà visibles via la cloche en haut du menu — ceci concerne une alerte reçue même sans avoir StroyPlant ouvert."
-          batch="Lot futur"
-        />
         <ComingSoonSection
           icon={<Bot size={18} className="text-muted-foreground" />}
           title="Serveur MCP"

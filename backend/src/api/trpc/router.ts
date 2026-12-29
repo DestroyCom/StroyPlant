@@ -4,6 +4,7 @@ import { healthRouter } from './routers/health.js';
 import { historyRouter } from './routers/history.js';
 import { liveSessionRouter } from './routers/liveSession.js';
 import { mqttRouter } from './routers/mqtt.js';
+import { notificationsRouter } from './routers/notifications.js';
 import { plantDrRouter } from './routers/plantDr.js';
 import { plantsRouter } from './routers/plants.js';
 import { pollSettingsRouter } from './routers/pollSettings.js';
@@ -19,6 +20,7 @@ export const appRouter = router({
   history: historyRouter,
   liveSession: liveSessionRouter,
   mqtt: mqttRouter,
+  notifications: notificationsRouter,
   plantDr: plantDrRouter,
   plants: plantsRouter,
   pollSettings: pollSettingsRouter,
