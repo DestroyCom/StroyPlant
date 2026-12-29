@@ -2329,6 +2329,13 @@ Dockerfile, docker-entrypoint.sh, docker-compose.prod.yml, docker-compose.test.y
   handful of queries. Fixed by raising it explicitly: `Fastify({ maxParamLength: 2000 })` in
   `api/server.ts`. If this ever gets hit again as more simultaneous queries get added, raise it
   further rather than treating 100 as a real constraint — it never reflected sound API design.
+- **The global rate limit (100 req/min, `backend/src/api/rateLimit.ts`) must only count backend
+  routes** — `@fastify/static` registers one route per built file, so each page load used to spend
+  dozens of requests of that quota, and ~5 quick reloads ended in a 429 (fixed 2026-12-29). A new
+  backend route outside `/api/`, `/mcp` and `/.well-known/` must be added to
+  `backend/src/api/backendPaths.ts`, otherwise it is neither rate-limited nor excluded from the SPA
+  fallback. Same fix on the frontend: a session check that *fails* (429, 5xx, network) is not a
+  sign-out — go through `frontend/src/lib/session-check.ts`, never test `data` alone.
 - **The CDN/edge proxy in front of production has a shorter origin timeout (~100s) than the origin
   reverse-proxy's own read timeout (240s)** — production sits behind an edge proxy layer in front
   of the origin reverse-proxy (infra topology deliberately not detailed here, see the private ops

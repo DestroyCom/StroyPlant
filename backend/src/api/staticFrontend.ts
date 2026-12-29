@@ -3,6 +3,7 @@ import path from 'node:path';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import { log } from '../logger.js';
+import { isBackendPath } from './backendPaths.js';
 
 // Batch 9 (docs/STROYPLANT_SPEC.md section 14): production serves the frontend build from the
 // same process/port as the API — no separate nginx/Caddy container. The Docker image places the
@@ -39,7 +40,7 @@ export async function registerStaticFrontend(app: FastifyInstance): Promise<void
   // existing static asset must return index.html, so TanStack Router's client-side routing works
   // on a hard refresh for a route like /devices/123 instead of 404ing.
   app.setNotFoundHandler((request, reply) => {
-    if (request.url.startsWith('/api/') || request.url.startsWith('/mcp') || request.url.startsWith('/.well-known/')) {
+    if (isBackendPath(request.url)) {
       return reply.code(404).send({ error: 'Not found' });
     }
     return reply.sendFile('index.html');
