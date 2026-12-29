@@ -8,6 +8,7 @@ import { env } from './env.js';
 import { startScheduler } from './health/scheduler.js';
 import { log } from './logger.js';
 import { initMqttManager } from './mqtt/manager.js';
+import { startAlertChecker } from './notifications/checker.js';
 import { createDeviceProvider } from './providers/factory.js';
 
 async function main() {
@@ -29,6 +30,8 @@ async function main() {
   startNamedDevicePoller(provider, connectionQueue);
 
   startScheduler(provider, connectionQueue);
+
+  startAlertChecker();
 
   const app = await buildServer(provider, connectionQueue);
   await app.listen({ port: env.port, host: '0.0.0.0' });

@@ -2052,6 +2052,23 @@ production server:
     avec une session live active est resté sur « Arrosage… » sans réponse (aucune ligne écrite) ;
     non reproduit après redémarrage du backend, non investigué. **Pas encore déployé.**
 
+- **Alertes sur téléphone (ntfy)** (2026-12-29) — premières alertes reçues hors de l'app, après
+  qu'un réservoir est resté vide plusieurs jours sans que personne ne le voie. Backend
+  `backend/src/notifications/` : `alertRules.ts` (décision pure, testée), `ntfy.ts` (seul fichier lié
+  au canal), `checker.ts` (vérification toutes les 5 min), `settings.ts`. Carte « Alertes sur
+  téléphone » dans `/settings`, désactivée tant qu'aucun sujet ntfy n'est enregistré.
+  - **Parrot Pots nommés uniquement** : réservoir < 20 % (même seuil que le tableau de bord), réservoir
+    vide (≤ 5 %), pot sans mesure depuis 6 h, puis son retour. Une alerte par problème, pas de
+    rappel ; elle se réarme quand le niveau remonte 5 points au-dessus du seuil.
+  - **2 lectures concordantes** exigées pour le réservoir. **2 h de grâce après un démarrage** avant
+    d'annoncer un pot muet, sinon chaque coupure de courant accuserait tous les pots.
+  - `ActiveAlert` n'est écrit qu'après un envoi confirmé : un envoi raté est retenté à la
+    vérification suivante. Changer de sujet ou de serveur vide la table, donc renvoie les problèmes en cours.
+  - **Non couvert** : serveur éteint ou sans Internet. Il faudrait une surveillance externe qui
+    alerte quand StroyPlant cesse de donner signe de vie.
+  - **Vérifié** contre un faux serveur ntfy local et le provider mock. **Pas encore vérifié** avec le
+    vrai ntfy.sh, un vrai téléphone ou la production.
+
 ## Repo structure
 
 ```text
@@ -2078,6 +2095,7 @@ backend/         API + business logic (Fastify, Prisma/SQLite, auth, BLE) — ru
   src/mqtt/        MQTT + Home Assistant auto-discovery (Batch 7): topics, discovery payloads,
                    manager.ts (live-reconfigurable client singleton, DB-backed via MqttSettings),
                    publisher (state/health/watering-result), commands (HA button → watering)
+  src/notifications/  phone alerts via ntfy (alertRules.ts pure, checker.ts, ntfy.ts, see Project status)
   src/mcp/         MCP server (Batch 8): OAuth session → tRPC context (context.ts), the 4 tools
                    (server.ts), Fastify routes for /mcp + OAuth discovery metadata (routes.ts)
   src/api/trpc/routers/history.ts  global History page's tRPC router (merged WateringEvent/SyncEvent
@@ -2186,6 +2204,7 @@ Dockerfile, docker-entrypoint.sh, docker-compose.prod.yml, docker-compose.test.y
   `liveSession` (`status`, `start`, `stop`, `onSample` — real-time GATT sampling, see Project status),
   `discoverySession` (`status`, `start`, `stop` — session-scoped new-device BLE discovery while
   `/devices/add` is open, see the scoped-BLE-discovery Project status entry),
+  `notifications` (`get`, `upsert`, `sendTest` — phone alerts, see Project status),
   `pollSettings` (`get`, `upsert` — named-device poll interval, DB-backed, see Project status),
   `history` (`list` — the global History page's merged `WateringEvent`/`SyncEvent` feed, see Project
   status), `plants` (`search`, `listFilters`, `getById` — the "Base de plantes" browsing page over
