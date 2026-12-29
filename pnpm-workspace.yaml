@@ -3,6 +3,10 @@ packages:
   - frontend
   - noble-bridge
 allowBuilds:
+  # Optional Linux-only deps of noble-bridge (macOS dev tool): never built. Must be listed explicitly,
+  # otherwise `pnpm install` exits 1 (ERR_PNPM_IGNORED_BUILDS), which fails CI.
+  '@abandonware/bluetooth-hci-socket': false
+  usb: false
   '@abandonware/noble': true
   '@prisma/client': true
   '@prisma/engines': true
@@ -15,8 +19,9 @@ overrides:
   # Security pins (see commit 808500c): fix moderate/high advisories — ReDoS in Hono's CORS
   # middleware and a fast-uri host-confusion CVE — both pulled in transitively via
   # @modelcontextprotocol/sdk and fastify's fast-json-stringify/ajv chain.
-  hono: '>=4.12.34'
-  fast-uri: '>=4.1.2'
+  # Caret, never '>=': an open range silently jumped to hono 5, which the MCP SDK (^4) doesn't support.
+  hono: '^4.13.28'
+  fast-uri: '^4.2.4'
 # pnpm 11 stopped reading package.json's "pnpm" field entirely (silent no-op, only a startup
 # warning) — this is now the one place these settings live. Also fixes the Docker/CI build:
 # verifyDepsBeforeRun defaults to "install" as of pnpm 11, meaning every `pnpm run`/`pnpm exec`

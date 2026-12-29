@@ -16,6 +16,7 @@ export const MAX_WATERING_PREDICTION_DAYS = 60;
 // internals (only its OUTPUT, DeviceHealth, is a dependency — see plantAdvice.ts's buildPlantAdvice).
 export function daysCoveredForReadings(readings: Array<{ timestamp: Date }>): number {
   if (readings.length === 0) return 0;
+  // biome-ignore lint/complexity/useMathMinMax: these are Dates, Math.min would return a number.
   const oldest = readings.reduce((min, r) => (r.timestamp < min ? r.timestamp : min), readings[0].timestamp);
   return (Date.now() - oldest.getTime()) / (24 * 3600_000);
 }
