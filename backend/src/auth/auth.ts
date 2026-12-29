@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin, mcp } from 'better-auth/plugins';
+import { TRUSTED_PROXIES } from '../api/trustedProxies.js';
 import { prisma } from '../db/client.js';
 import { env } from '../env.js';
 
@@ -33,13 +34,12 @@ export const auth = betterAuth({
   // says front+back share one origin — true, but that origin is still reached through the proxy,
   // not directly). Without this, better-auth can't resolve a real client IP from the raw socket
   // (it sees the proxy's own address) and falls back to a single shared rate-limit bucket for
-  // everyone — observed in production logs, 2026-07-29. The proxy already sends X-Forwarded-For;
-  // trustedProxies is scoped to RFC1918 ranges (Docker bridge networks + the LAN) rather than the
-  // proxy's specific container IP, which changes on every network recreate.
+  // everyone — observed in production logs, 2026-07-29. The proxy already sends X-Forwarded-For
+  // (see api/trustedProxies.ts for which addresses are believed).
   advanced: {
     ipAddress: {
       ipAddressHeaders: ['x-forwarded-for'],
-      trustedProxies: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'],
+      trustedProxies: TRUSTED_PROXIES,
     },
   },
   plugins: [

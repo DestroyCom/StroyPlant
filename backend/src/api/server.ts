@@ -12,6 +12,7 @@ import { registerRateLimit } from './rateLimit.js';
 import { registerStaticFrontend } from './staticFrontend.js';
 import { createContextFactory } from './trpc/context.js';
 import { appRouter } from './trpc/router.js';
+import { TRUSTED_PROXIES } from './trustedProxies.js';
 import { registerRawBodyParser, sendWebResponse, toWebRequest } from './webBridge.js';
 
 export async function buildServer(provider: DeviceProvider, connectionQueue: ConnectionQueue) {
@@ -22,7 +23,7 @@ export async function buildServer(provider: DeviceProvider, connectionQueue: Con
   // health.deviceHealth call per device on every page, and once batched alongside a page's own
   // handful of queries the joined path routinely exceeds 100 chars — a real, expected shape for
   // this app now, not a pathological one, so the limit is raised rather than avoided.
-  const app = Fastify({ logger: false, maxParamLength: 2000 });
+  const app = Fastify({ logger: false, maxParamLength: 2000, trustProxy: TRUSTED_PROXIES });
   await app.register(websocketPlugin);
 
   // CSP scoped to what this SPA actually needs: 'unsafe-inline' on styleSrc only (Radix/shadcn
