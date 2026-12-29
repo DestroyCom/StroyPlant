@@ -12,16 +12,16 @@ import { readFloatLESafe, trackAllGattCharacteristics } from './index.js';
 test('readFloatLESafe decodes a valid 4-byte float32 buffer', () => {
   const buf = Buffer.alloc(4);
   buf.writeFloatLE(32.5, 0);
-  assert.equal(readFloatLESafe(buf, 'soilMoisturePercent (fa07)'), 32.5);
+  assert.equal(readFloatLESafe(buf, 'soilMoisturePercent (fa09)'), 32.5);
 });
 
 test('readFloatLESafe throws a RangeError, not the raw Buffer error, on a 1-byte buffer', () => {
   const buf = Buffer.from([0x00]);
   assert.throws(
-    () => readFloatLESafe(buf, 'soilMoisturePercent (fa07)'),
+    () => readFloatLESafe(buf, 'soilMoisturePercent (fa09)'),
     (error: unknown) => {
       assert.ok(error instanceof RangeError);
-      assert.match((error as Error).message, /Malformed soilMoisturePercent \(fa07\) buffer: 1 byte\(s\), expected 4 \(hex=00\)/);
+      assert.match((error as Error).message, /Malformed soilMoisturePercent \(fa09\) buffer: 1 byte\(s\), expected 4 \(hex=00\)/);
       return true;
     },
   );
@@ -36,7 +36,7 @@ test('readFloatLESafe decodes correctly even when the buffer has extra trailing 
   // readFloatLE(0) only reads the first 4 bytes, so this must not be treated as malformed.
   const buf = Buffer.alloc(6);
   buf.writeFloatLE(-4.5, 0); // exactly representable in float32, avoids a precision-mismatch assertion
-  assert.equal(readFloatLESafe(buf, 'temperatureC (fa09)'), -4.5);
+  assert.equal(readFloatLESafe(buf, 'temperatureC (fa0a)'), -4.5);
 });
 
 // Production incident (2026-09-03): device.gatt() enumerates every characteristic on every

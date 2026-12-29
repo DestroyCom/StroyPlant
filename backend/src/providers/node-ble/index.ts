@@ -469,11 +469,17 @@ export function createNodeBleProvider(): DeviceProvider {
               result: 'OK',
             });
 
-            // 2026-09-02 correction (ble/parrot/uuids.ts's header comment has the full story):
-            // fa07 is `UUID_LIVE_LED_STATE`, not a sensor — no longer read here at all.
-            // `soilMoisturePercent` is derived below from `soilMoistureRaw` (fa05) once that's
-            // read alongside the other raw sensors. Each remaining field stays independently
-            // best-effort (readRawBestEffort) so one malformed buffer never discards the others.
+            // Soil moisture is fa09 (calibrated by the pot), never fa05 (raw ADC, logged only) nor
+            // fa07 (LED state) — see ble/parrot/uuids.ts. Each field stays independently best-effort
+            // (readRawBestEffort) so one malformed buffer never discards the others.
+            const soilMoisturePercent = await readRawBestEffort(
+              sensorService,
+              UUIDS.live.soilMoistureCalibrated,
+              characteristics,
+              deviceId,
+              'Soil moisture (fa09)',
+              (buf) => readFloatLESafe(buf, 'soilMoisturePercent (fa09)'),
+            );
             const temperatureC = await readRawBestEffort(
               sensorService,
               UUIDS.live.temperatureValue,
@@ -554,10 +560,6 @@ export function createNodeBleProvider(): DeviceProvider {
               'Soil moisture raw',
               readU16,
             );
-            // fa05 is percent×10 (same fixed-point convention as the watering service's
-            // vwcIrrRaw/vwcCmdRaw) — see uuids.ts's soilMoistureRaw comment for the 2026-09-02
-            // correction that made this the real soilMoisturePercent source instead of fa07.
-            const soilMoisturePercent = soilMoistureRaw != null ? soilMoistureRaw / 10 : undefined;
             const eaRaw = await readRawBestEffort(sensorService, UUIDS.live.eaCal, characteristics, deviceId, 'Ea raw', (b) =>
               b.readFloatLE(0),
             );
@@ -1067,10 +1069,9 @@ export function createNodeBleProvider(): DeviceProvider {
         try {
           if (signal.aborted) return;
 
-          // fa05/fa0a per the 2026-09-02 correction (uuids.ts) — fa07 (previously used here) is
-          // `UUID_LIVE_LED_STATE`, has no Notify property at all, and made this startNotifications()
-          // call fail immediately with "Operation is not supported" on real hardware.
-          const soilChar = await trackedCharacteristic(sensorService, UUIDS.live.soilMoistureRaw, characteristics);
+          // fa09/fa0a/fa0b: the same three characteristics the official app subscribes to. Never
+          // fa07 (`UUID_LIVE_LED_STATE`, no Notify property) nor fa05 (raw ADC) — see uuids.ts.
+          const soilChar = await trackedCharacteristic(sensorService, UUIDS.live.soilMoistureCalibrated, characteristics);
           const tempChar = await trackedCharacteristic(sensorService, UUIDS.live.temperatureValue, characteristics);
           const luxChar = await trackedCharacteristic(sensorService, UUIDS.live.luminosity, characteristics);
           if (signal.aborted) return;
@@ -1117,10 +1118,7 @@ export function createNodeBleProvider(): DeviceProvider {
               // the whole live session over one bad sample.
               const onSoil = (buf: Buffer) => {
                 try {
-                  // fa05 is uint16 LE, percent×10 (uuids.ts's soilMoistureRaw comment) — not a
-                  // float32, unlike temp/lux, so no readFloatLESafe here.
-                  if (buf.length < 2) throw new RangeError(`Malformed soilMoistureRaw (fa05) buffer: ${buf.length} byte(s), expected 2`);
-                  pending.soilMoisturePercent = buf.readUInt16LE(0) / 10;
+                  pending.soilMoisturePercent = readFloatLESafe(buf, 'soilMoisturePercent (fa09)');
                 } catch (error) {
                   log({
                     direction: 'READ',

@@ -1,5 +1,8 @@
 # fa07 root cause: LED state, not soil moisture (2026-09-02)
 
+> **Partly superseded (2026-12-29)**: `fa05` is a raw ADC value, not percent×10. Soil moisture is
+> `fa09`. See `2026-12-29-soil-moisture-scale-fix.md`. The `fa07` and `fa0a` conclusions still hold.
+
 ## Starting point
 
 Round 4 (`docs/superpowers/specs/2026-09-01-parrot-fa07-independent-decode-fix.md`) contained the

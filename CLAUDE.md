@@ -498,6 +498,13 @@ production server:
       species floor), so no immediate stress was indicated at the time sync broke — but this gap is
       the direct motivation for treating this fix as urgent rather than deferring further root-cause
       investigation.
+  - **Correction of Round 5 below (2026-12-29)** — soil moisture is **`fa09`** (float32, calibrated by
+    the pot), not `fa05 / 10`: `fa05` is a raw ADC value. Proven on 5201 paired production readings
+    (`fa09 = 0.248 × fa05 − 16.3`, correlation 0.9999; not verified on pot 8733). Round 5's `fa07` (LED
+    state) and `fa0a` (temperature) conclusions still hold. Existing history converted by migration
+    `20261229110000_fix_soil_moisture_scale`, originals kept in `SoilMoistureScaleBackup`, manual
+    rollback in `backend/prisma/rollback-soil-moisture-scale.sql`. Full detail:
+    `docs/superpowers/specs/2026-12-29-soil-moisture-scale-fix.md`. **Not yet verified on real hardware.**
   - **Round 5 — real root cause found: `fa07` was never soil moisture at all** (2026-09-02, on
     `main`) — Round 4 contained the blast radius but didn't explain *why* `fa07` was truncated.
     DestCom pushed back hard on the "device firmware is broken" framing (`fa07` had been confirmed
